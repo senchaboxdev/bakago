@@ -1,5 +1,5 @@
 // ถอดรหัสไฟล์เกมในเครื่องของผู้เล่น · ไม่มีกุญแจ = ปล่อยผ่านไปหน้าใส่ token
-const BASE = new URL('./', self.location).pathname, OPEN = new Set(['sw.js', 'gate.json', 'gate.webp', 'gate.svg', 'README.md']);
+const BASE = new URL('./', self.location).pathname, OPEN = new Set(['sw.js', 'gate.json', 'gate.webp', 'gate.png', 'gate.woff2', 'README.md']);
 let list = null, key = null;
 const db = () => new Promise((ok, no) => { const r = indexedDB.open('gate', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const readKey = async () => { const d = await db(); return new Promise((ok) => { const r = d.transaction('k').objectStore('k').get('key'); r.onsuccess = () => { d.close(); ok(r.result ?? null); }; r.onerror = () => { d.close(); ok(null); }; }); };
