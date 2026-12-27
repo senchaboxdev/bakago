@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#0b1720">
+<title>AI Cycling</title><link rel="icon" href="gate.svg">
+<style>
+  * { box-sizing: border-box; } html, body { height: 100%; margin: 0; }
+  body { display: grid; align-items: end; min-height: 100dvh; color: #fff; background: #0b1720 url(gate.webp) 50% 40% / cover no-repeat; font: 18px/1.45 'Avenir Next', 'Segoe UI', Roboto, system-ui, sans-serif; }
+  main { width: 100%; padding: 120px max(24px, 6vw) calc(44px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(6, 14, 22, 0.88) 46%); } .in { max-width: 620px; }
+  h1 { margin: 0; font-size: clamp(38px, 7vw, 68px); line-height: 1; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; } p { margin: 12px 0 22px; max-width: 32em; color: #dbe6ee; }
+  .code { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; max-width: 440px; } .code i { display: grid; place-items: center; aspect-ratio: 5 / 6; border: 2px solid rgba(255, 255, 255, 0.5); border-radius: 12px; background: rgba(6, 14, 22, 0.55); font: 700 clamp(26px, 7vw, 38px)/1 ui-monospace, Menlo, Consolas, monospace; font-style: normal; } .code i.on { border-color: #fff; } .code:focus-within i.at { border-color: #ffb25c; box-shadow: 0 0 0 3px rgba(255, 178, 92, 0.4); }
+  .code input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; font-size: 16px; } .bad { animation: no 0.35s; } @keyframes no { 25% { transform: translateX(-9px); } 75% { transform: translateX(9px); } } @media (prefers-reduced-motion: reduce) { .bad { animation: none; } }
+  #msg { min-height: 27px; margin: 12px 0 0; font-weight: 600; color: #ffd0a0; }
+</style>
+</head>
+<body>
+<main><div class="in"><h1>Friends only</h1><p>Enter the 6-character passcode. This browser remembers it, so you only do this once.</p>
+<form id="f"><div class="code" id="c"><i></i><i></i><i></i><i></i><i></i><i></i><input id="t" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="6-character passcode" aria-describedby="msg" autofocus></div></form><p id="msg" role="status"></p></div></main>
+<script type="module">
+const $ = (i) => document.getElementById(i), say = (t) => ($('msg').textContent = t), S = crypto.subtle, raw = (b) => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+const store = (mode, fn) => new Promise((ok, no) => { const r = indexedDB.open('gate', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onerror = () => no(r.error); r.onsuccess = () => { const d = r.result, x = d.transaction('k', mode), q = fn(x.objectStore('k')); x.oncomplete = () => { d.close(); ok(q.result); }; x.onerror = () => { d.close(); no(x.error); }; }; });
+const works = async (key) => { const b = await (await fetch('m.bin', { cache: 'no-cache' })).arrayBuffer(); try { await S.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)); return true; } catch { return false; } };
+const tidy = (t) => t.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, '');
+const show = () => { const v = $('t').value; [...$('c').querySelectorAll('i')].forEach((e, n) => { e.textContent = v[n] ?? ''; e.className = v[n] ? 'on' : n === v.length ? 'at' : ''; }); };
+async function unlock(token) {
+  const g = await (await fetch('gate.json', { cache: 'no-cache' })).json(), clean = tidy(token);
+  const base = await S.importKey('raw', new TextEncoder().encode(clean), 'PBKDF2', false, ['deriveKey']), kek = await S.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: raw(g.salt), iterations: g.rounds }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  for (const w of g.keys.map(raw)) try { return await S.importKey('raw', await S.decrypt({ name: 'AES-GCM', iv: w.slice(0, 12) }, kek, w.slice(12)), 'AES-GCM', false, ['decrypt']); } catch { /* ไม่ใช่ของ token นี้ */ }
+  return null;
+}
+async function enter() {
+  if (!('serviceWorker' in navigator)) { say('This browser can’t open the game. Try Chrome, Edge or Safari, not in private mode.'); return false; }
+  const n = +(sessionStorage.getItem('tries') ?? 0); if (n > 3) { sessionStorage.removeItem('tries'); say('The game didn’t open. Reload the page and try again.'); return false; } sessionStorage.setItem('tries', n + 1);
+  say('Opening…'); await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); const reg = await navigator.serviceWorker.ready;
+  const answer = await new Promise(ok => { navigator.serviceWorker.addEventListener('message', e => ok(e.data), { once: true }); navigator.serviceWorker.startMessages?.(); reg.active.postMessage('key'); setTimeout(() => ok('slow'), 8000); }); if (answer === 'shut') { say('The game didn’t open. Reload the page and try again.'); return false; }
+  location.replace(location.pathname); return true;
+}
+let busy = false;
+async function submit(token) { if (busy) return; busy = true; say('Checking…'); try { const key = await unlock(token); if (!key) { say('That passcode doesn’t match. Try again.'); $('t').value = ''; show(); $('c').classList.remove('bad'); void $('c').offsetWidth; $('c').classList.add('bad'); return; } await store('readwrite', s => s.put(key, 'key')); sessionStorage.removeItem('tries'); await enter(); } catch (e) { console.error(e); say('Couldn’t reach the game. Check your connection and try again.'); } finally { busy = false; } }
+$('f').addEventListener('submit', (e) => { e.preventDefault(); submit($('t').value); });
+$('t').addEventListener('input', () => { const v = $('t').value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 6); $('t').value = v; if (v) say(''); show(); if (v.length === 6) submit(v); }); show();
+const link = decodeURIComponent(location.hash.slice(1)); if (link) { history.replaceState(null, '', location.pathname); $('t').value = link.slice(0, 6); show(); submit(link); }
+else try { const key = await store('readonly', s => s.get('key')); if (key) { if (await works(key)) await enter(); else { await store('readwrite', s => s.delete('key')); say('The passcode has changed. Ask for the new one.'); } } } catch (e) { console.error(e); }
+</script>
+</body>
+</html>
