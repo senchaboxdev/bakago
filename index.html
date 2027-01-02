@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#000000">
-<title>BakaGo</title><link rel="icon" type="image/png" href="gate.png"><link rel="apple-touch-icon" href="gate.png">
+<title>BakaGo</title><link rel="icon" type="image/png" href="gate.png?b"><link rel="apple-touch-icon" href="gate.png?b">
 <style>
   @font-face { font-family: Archivo; src: url(gate.woff2) format('woff2'); font-weight: 100 900; }
   * { box-sizing: border-box; } html, body { height: 100%; margin: 0; background: #000; }
@@ -15,7 +15,7 @@
 </style>
 </head>
 <body>
-<main><div class="in"><img class="logo" src="gate.png" alt=""><h1>BakaGo</h1><p>Games you play with your legs. Enter the 6-character passcode you got from your friend. This browser remembers it.</p>
+<main><div class="in"><img class="logo" src="gate.png?b" alt=""><h1>BakaGo</h1><p>Games you play with your legs. Enter the 6-character passcode you got from your friend. This browser remembers it.</p>
 <form id="f"><div class="code" id="c"><i></i><i></i><i></i><i></i><i></i><i></i><input id="t" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="6-character passcode" aria-describedby="msg" autofocus></div></form><p id="msg" role="status"></p></div></main>
 <script type="module">
 const $ = (i) => document.getElementById(i), say = (t) => ($('msg').textContent = t), S = crypto.subtle, raw = (b) => Uint8Array.from(atob(b), c => c.charCodeAt(0));
