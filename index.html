@@ -15,8 +15,8 @@
 </style>
 </head>
 <body>
-<main><div class="in"><img class="logo" src="gate.png?b" alt=""><h1>BakaGo</h1><p>Games you play with your legs. Enter the 6-character passcode you got from your friend. This browser remembers it.</p>
-<form id="f"><div class="code" id="c"><i></i><i></i><i></i><i></i><i></i><i></i><input id="t" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="6-character passcode" aria-describedby="msg" autofocus></div></form><p id="msg" role="status"></p></div></main>
+<main><div class="in"><img class="logo" src="gate.png?b" alt=""><h1>BakaGo</h1><p>Games you play with your legs. Enter the 6-digit passcode you got from your friend. This browser remembers it.</p>
+<form id="f"><div class="code" id="c"><i></i><i></i><i></i><i></i><i></i><i></i><input id="t" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="6-digit passcode" inputmode="numeric" aria-describedby="msg" autofocus></div></form><p id="msg" role="status"></p></div></main>
 <script type="module">
 const $ = (i) => document.getElementById(i), say = (t) => ($('msg').textContent = t), S = crypto.subtle, raw = (b) => Uint8Array.from(atob(b), c => c.charCodeAt(0));
 const store = (mode, fn) => new Promise((ok, no) => { const r = indexedDB.open('gate', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onerror = () => no(r.error); r.onsuccess = () => { const d = r.result, x = d.transaction('k', mode), q = fn(x.objectStore('k')); x.oncomplete = () => { d.close(); ok(q.result); }; x.onerror = () => { d.close(); no(x.error); }; }; });
